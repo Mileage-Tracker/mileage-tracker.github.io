@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Private contract mileage tracking for your car scheme." />
+    <title>Mileage plan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#">mileage<span>plan</span></a>
+      <p>Keep your contract on track.</p>
+      <div class="data-actions">
+        <button class="button button-quiet" id="export-button">Export data</button>
+        <label class="button button-quiet" for="import-input">Import data</label>
+        <input id="import-input" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Vehicle allowance tracker</p>
+        <h1 id="page-title">Know where your mileage is heading.</h1>
+        <p class="intro">Add your contract and occasional odometer readings. Your data stays in this browser unless you export it.</p>
+      </section>
+
+      <section id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">↗</div>
+        <h2>Add your first car</h2>
+        <p>Set the contract terms once, then record the mileage whenever it suits you.</p>
+        <button class="button button-primary" data-open-car>Add a car</button>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Your cars</p>
+            <h2>Contract overview</h2>
+          </div>
+          <button class="button button-primary" data-open-car>Add a car</button>
+        </div>
+        <div id="car-cards" class="car-grid"></div>
+      </section>
+    </main>
+
+    <dialog id="car-dialog" class="dialog">
+      <form id="car-form" method="dialog">
+        <div class="dialog-top">
+          <div><p class="eyebrow">Contract setup</p><h2 id="car-dialog-title">Add a car</h2></div>
+          <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+        </div>
+        <input id="car-id" type="hidden" />
+        <div class="form-grid">
+          <label>Registration<input id="registration" required maxlength="12" placeholder="AB12 CDE" /></label>
+          <label>Description<input id="description" required maxlength="80" placeholder="BMW i4 eDrive40 M Sport" /></label>
+          <label>Contract length (months)<input id="contract-months" type="number" min="1" max="120" required placeholder="36" /></label>
+          <label>Total mileage allowance<input id="mileage-limit" type="number" min="1" required placeholder="30000" /></label>
+          <label>Excess mileage fee (£ / mile)<input id="overage-fee" type="number" min="0" step="0.001" required placeholder="0.14" /></label>
+          <label>Pickup date<input id="pickup-date" type="date" required /></label>
+          <label>Pickup mileage<input id="pickup-mileage" type="number" min="0" required placeholder="12" /></label>
+          <label>Planned contract end<input id="end-date" type="date" required /></label>
+        </div>
+        <p id="car-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Save car</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="detail-dialog" class="dialog dialog-wide">
+      <div class="dialog-top">
+        <div><p class="eyebrow" id="detail-reg"></p><h2 id="detail-title"></h2></div>
+        <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div id="detail-content"></div>
+    </dialog>
+
+    <dialog id="reading-dialog" class="dialog">
+      <div class="dialog-top">
+        <div><p class="eyebrow">Mileage update</p><h2 id="reading-dialog-title">Add mileage reading</h2><p id="reading-dialog-car" class="dialog-subtitle"></p></div>
+        <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <form id="quick-reading-form" class="reading-form">
+        <input id="quick-reading-car-id" type="hidden" />
+        <label>Date<input id="quick-reading-date" type="date" required /></label>
+        <label>Odometer mileage<input id="quick-reading-mileage" type="number" required placeholder="e.g. 12045" /></label>
+        <p class="form-error" id="quick-reading-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Save mileage</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="simulation-dialog" class="dialog dialog-wide">
+      <div class="dialog-top">
+        <div><p class="eyebrow">Contract simulator</p><h2 id="simulation-title">Plan the rest of your contract</h2><p id="simulation-car" class="dialog-subtitle"></p></div>
+        <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div id="simulation-content"></div>
+    </dialog>
+
+    <template id="car-card-template">
+      <article class="car-card">
+        <div class="card-top"><div><p class="registration"></p><h3 class="description"></h3></div><span class="status"></span></div>
+        <div class="kpi-grid">
+          <div class="featured-kpi"><span>Latest odometer</span><strong class="latest-mileage"></strong><small class="latest-date"></small></div>
+          <div><span>On trend</span><strong class="trend"></strong></div>
+          <div><span>End forecast</span><strong class="forecast"></strong></div>
+        </div>
+        <div class="allowance-progress">
+          <div class="progress-label"><span>Mileage allowance</span><strong><span class="progress-value"></span> used</strong></div>
+          <div class="meter"><span class="meter-fill"></span><span class="target-marker" title="Expected allowance used at the latest reading"></span></div>
+          <div class="progress-foot"><span class="allowance-detail"></span><span class="expected-progress"></span></div>
+        </div>
+        <div class="chart-wrap"><div class="chart-heading"><span>Mileage vs allowance</span><span class="chart-note"></span></div><div class="mini-chart"></div></div>
+        <div class="card-actions"><button class="button button-primary add-reading-button">Add mileage reading</button><button class="button button-quiet view-button">Contract details</button><button class="button button-quiet simulation-button">Simulate the rest</button></div>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
